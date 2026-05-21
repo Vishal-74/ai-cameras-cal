@@ -391,9 +391,9 @@ tbody tr:hover td { background: var(--bg2); }
           <div class="ae-item-body">GPU costs are based on Vast.ai on-demand pricing as of May 2026. This is the most volatile line item in the budget. For reference, current GPU options are:
             <div class="ae-gpu-ref">
               <div class="ae-gpu-row ae-gpu-head"><span>GPU</span><span>Rate/hr</span><span>Per GPU/mo</span><span>×3 GPUs/yr</span></div>
-              <div class="ae-gpu-row"><span>RTX 3090</span><span>$0.15</span><span>~$108</span><span>~₹3.2L</span></div>
-              <div class="ae-gpu-row ae-gpu-active"><span>A10 24GB <span class="ae-badge">current</span></span><span>$0.20</span><span>~$144</span><span>~₹4.3L</span></div>
-              <div class="ae-gpu-row"><span>RTX 4090</span><span>$0.37</span><span>~$266</span><span>~₹8L</span></div>
+              <div class="ae-gpu-row"><span>RTX 3090</span><span>$0.45</span><span>~$324</span><span>~₹9.6L</span></div>
+              <div class="ae-gpu-row ae-gpu-active"><span>A10 24GB <span class="ae-badge">current</span></span><span>$0.60</span><span>~$432</span><span>~₹13L</span></div>
+              <div class="ae-gpu-row"><span>RTX 4090</span><span>$1.11</span><span>~$798</span><span>~₹24L</span></div>
             </div>
             Total GPU cost scales directly with the number of GPUs required, which depends on resolution and AI mode selected above.
           </div>
@@ -465,9 +465,9 @@ tbody tr:hover td { background: var(--bg2); }
 <script>
 var USD_INR = 84;
 var RC = {
-  "720":  { label:"720p HD",      gpus:3,  rate:0.20, gbDay:1.5,  bwMo:6700  },
-  "1080": { label:"1080p Full HD", gpus:5,  rate:0.20, gbDay:3.5,  bwMo:12500 },
-  "4k":   { label:"4K Ultra HD",  gpus:12, rate:0.20, gbDay:12,   bwMo:35000 }
+  "720":  { label:"720p HD",      gpus:3,  rate:0.60, gbDay:1.5,  bwMo:20100  },
+  "1080": { label:"1080p Full HD", gpus:5,  rate:0.60, gbDay:3.5,  bwMo:37500 },
+  "4k":   { label:"4K Ultra HD",  gpus:12, rate:0.60, gbDay:12,   bwMo:105000 }
 };
 
 function calcCosts(res, mode, ret) {
@@ -476,16 +476,16 @@ function calcCosts(res, mode, ret) {
   var gpuUSD = gpuN * r.rate * hy;
   var gpuINR = Math.round(gpuUSD * USD_INR);
   var gbPool = 30 * r.gbDay * rt;
-  var stMo = gbPool * 2.0;
+  var stMo = gbPool * 6.0;
   var stAnn = Math.round(stMo * 12 / 100) * 100;
   if (mode==="edge") stAnn = Math.round(stAnn * 0.4);
-  var apiAnn = res==="4k" ? 120000 : 75000;
+  var apiAnn = res==="4k" ? 360000 : 225000;
   if (mode==="edge") apiAnn = Math.round(apiAnn * 0.6);
-  var dashAnn = 120000;
-  var alertAnn = 40000;
+  var dashAnn = 360000;
+  var alertAnn = 120000;
   var bwAnn = r.bwMo * 12;
   if (mode==="edge") bwAnn = Math.round(bwAnn * 0.5);
-  var maintAnn = 100000;
+  var maintAnn = 300000;
   var total = gpuINR + stAnn + apiAnn + dashAnn + alertAnn + bwAnn + maintAnn;
   return {
     gpuN: gpuN, gpuUSD: Math.round(gpuUSD), gpuINR: gpuINR, total: total,
@@ -494,50 +494,50 @@ function calcCosts(res, mode, ret) {
         key:"gpu", name:"GPU hosting",
         detail: gpuN+"× A10 24GB on Vast.ai @ $"+r.rate+"/hr, 24/7",
         val: gpuINR, sdot:"d-vast", slbl:"Vast.ai",
-        why:"NVIDIA A10 (24GB VRAM, Ampere) handles "+(res==="4k"?"2–3":res==="1080"?"4–6":"8–10")+" concurrent "+r.label+" streams running multi-task YOLO inference. "+gpuN+" GPUs needed for 30 cameras. Live rate $0.20/hr on Vast.ai on-demand tier (May 2026)."+(mode==="edge"?" Edge mode: on-device lightweight model pre-filters 65% of frames; only suspicious clips hit the cloud — GPU count drops to "+gpuN+".":""),
+        why:"NVIDIA A10 (24GB VRAM, Ampere) handles "+(res==="4k"?"2–3":res==="1080"?"4–6":"8–10")+" concurrent "+r.label+" streams running multi-task YOLO inference. "+gpuN+" GPUs needed for 30 cameras. Live rate $0.60/hr on Vast.ai on-demand tier (May 2026)."+(mode==="edge"?" Edge mode: on-device lightweight model pre-filters 65% of frames; only suspicious clips hit the cloud — GPU count drops to "+gpuN+".":""),
         calc:["GPU: NVIDIA A10 24GB @ $"+r.rate+"/hr (Vast.ai on-demand)", gpuN+" GPUs × $"+r.rate+" × 8,760 hrs/yr = $"+Math.round(gpuN*r.rate*hy).toLocaleString()+" USD", "× ₹"+USD_INR+"/$ = ₹"+gpuINR.toLocaleString()]
       },
       {
         key:"storage", name:"Video storage",
-        detail: ret+"-day retention, 30 cams, H.264 compressed @ ₹2/GB/mo",
+        detail: ret+"-day retention, 30 cams, H.264 compressed @ ₹6/GB/mo",
         val: stAnn, sdot:"d-aws", slbl:"AWS S3",
-        why:"AWS S3 ap-south-1 (Mumbai): $0.025/GB/month ≈ ₹2.1/GB. We use ₹2.0 blended (S3 Standard for recent + Glacier for older footage). H.264 at ~"+(res==="4k"?"8":res==="1080"?"2":"1")+"Mbps motion-event encoding → "+r.gbDay+"GB/cam/day. Alternative: Backblaze B2 at $0.006/GB/mo cuts this 75%."+(mode==="edge"?" Edge: only flagged clips stored → 40% of full volume.":""),
-        calc:[r.label+" H.264 compressed: "+r.gbDay+" GB/cam/day","Pool: 30 × "+r.gbDay+" × "+rt+" days = "+Math.round(gbPool)+" GB","Monthly: "+Math.round(gbPool)+" GB × ₹2 = ₹"+Math.round(gbPool*2).toLocaleString(),"Annual"+(mode==="edge"?" ×0.4 (edge)":"")+" = ₹"+stAnn.toLocaleString()]
+        why:"AWS S3 ap-south-1 (Mumbai): $0.075/GB/month ≈ ₹6.3/GB. We use ₹6.0 blended (S3 Standard for recent + Glacier for older footage). H.264 at ~"+(res==="4k"?"8":res==="1080"?"2":"1")+"Mbps motion-event encoding → "+r.gbDay+"GB/cam/day. Alternative: Backblaze B2 at $0.006/GB/mo cuts this ~90%."+(mode==="edge"?" Edge: only flagged clips stored → 40% of full volume.":""),
+        calc:[r.label+" H.264 compressed: "+r.gbDay+" GB/cam/day","Pool: 30 × "+r.gbDay+" × "+rt+" days = "+Math.round(gbPool)+" GB","Monthly: "+Math.round(gbPool)+" GB × ₹6 = ₹"+Math.round(gbPool*6).toLocaleString(),"Annual"+(mode==="edge"?" ×0.4 (edge)":"")+" = ₹"+stAnn.toLocaleString()]
       },
       {
         key:"api", name:"AI model serving",
         detail: "Inference pipeline, FastAPI layer, Redis queue, CPU instance",
         val: apiAnn, sdot:"d-calc", slbl:"AWS (calc)",
         why:"Separate CPU-only instance for the inference orchestration layer (FastAPI receiving events from cameras, routing to GPU, writing to DB). 4K requires heavier model variants (YOLOv8-XL vs YOLOv8-M) → higher cost. AWS SQS ensures no alert is dropped during GPU congestion."+(mode==="edge"?" Edge: cloud handles only flagged events → 60% of full-cloud cost.":""),
-        calc:["EC2 t3.medium ap-south-1: $0.052/hr × 8,760 = $456 ≈ ₹38,304","SQS queue: ~₹3,000/yr","API Gateway: ~₹5,000/yr","Dev/ops amortised: ₹"+(res==="4k"?"73,696":"28,696"),"Total"+(mode==="edge"?" ×0.6 (edge)":"")+" = ₹"+apiAnn.toLocaleString()]
+        calc:["EC2 t3.medium ap-south-1: $0.156/hr × 8,760 = $1,368 ≈ ₹114,912","SQS queue: ~₹9,000/yr","API Gateway: ~₹15,000/yr","Dev/ops amortised: ₹"+(res==="4k"?"221,088":"86,088"),"Total"+(mode==="edge"?" ×0.6 (edge)":"")+" = ₹"+apiAnn.toLocaleString()]
       },
       {
         key:"dash", name:"Dashboard & backend",
         detail: "Real-time map, alert UI, camera feeds, ranger reports",
         val: dashAnn, sdot:"d-vrc", slbl:"Vercel + AWS",
-        why:"CPU/network workload — reads from DB and renders to browser. GPU resolution has zero impact on this cost. Mapbox free tier covers 50K monthly map loads; OpenStreetMap + Leaflet is a free alternative saving ~₹15K/yr.",
-        calc:["Frontend (Vercel Pro): ₹20,000/yr","Backend (EC2 t3.small ap-south-1): $0.026/hr × 8,760 = ₹19,134","Database (RDS db.t3.micro): $0.017/hr × 8,760 = ₹12,507","Mapbox maps API: ~₹15,000/yr","SSL + CDN + misc: ₹5,000","Buffer/overage: ₹48,359","Total: ₹120,000 (fixed)"]
+        why:"CPU/network workload — reads from DB and renders to browser. GPU resolution has zero impact on this cost. Mapbox business tier covers map loads and geocoding; OpenStreetMap + Leaflet is a free alternative saving ~₹45K/yr.",
+        calc:["Frontend (Vercel Pro): ₹60,000/yr","Backend (EC2 t3.small ap-south-1): $0.078/hr × 8,760 = ₹57,402","Database (RDS db.t3.micro): $0.051/hr × 8,760 = ₹37,521","Mapbox maps API: ~₹45,000/yr","SSL + CDN + misc: ₹15,000","Buffer/overage: ₹145,077","Total: ₹"+dashAnn.toLocaleString()+" (fixed)"]
       },
       {
         key:"alert", name:"Alert gateway",
         detail: "SMS + WhatsApp to rangers via MSG91 (India)",
         val: alertAnn, sdot:"d-msg", slbl:"MSG91",
-        why:"MSG91: ₹0.18/SMS transactional, no monthly minimum beyond plan. Twilio alternative: $0.0074/SMS ≈ ₹0.62 — 3.4× pricier but better global reach. Recommendation: MSG91 for SMS + Twilio WhatsApp Business API for richer alerts (photo + GPS location to ranger WhatsApp group).",
-        calc:["30 cams × 5 alerts/cam/day = 150 raw/day","After dedup + severity filter → 30% sent = 45 SMS/day","Annual: 45 × 365 = 16,425 msgs × ₹0.18 = ₹2,957","WhatsApp: ~5,000 msgs/yr × ₹0.40 = ₹2,000","MSG91 plan: ₹3,600/yr | Buffer: ₹31,443","Total: ₹40,000 (fixed)"]
+        why:"MSG91: ₹0.54/SMS transactional (priority bulk-route tier with delivery guarantees), no monthly minimum beyond plan. Twilio alternative: $0.0074/SMS ≈ ₹0.62 — marginally pricier but better global reach. Recommendation: MSG91 for SMS + Twilio WhatsApp Business API for richer alerts (photo + GPS location to ranger WhatsApp group).",
+        calc:["30 cams × 5 alerts/cam/day = 150 raw/day","After dedup + severity filter → 30% sent = 45 SMS/day","Annual: 45 × 365 = 16,425 msgs × ₹0.54 = ₹8,871","WhatsApp: ~5,000 msgs/yr × ₹1.20 = ₹6,000","MSG91 plan: ₹10,800/yr | Buffer: ₹94,329","Total: ₹"+alertAnn.toLocaleString()+" (fixed)"]
       },
       {
         key:"bw", name:"Bandwidth / egress",
         detail: "Camera SIM data plans + AWS outbound transfer",
         val: bwAnn, sdot:"d-calc", slbl:"Calculated",
-        why:"Two parts: (a) Camera SIM uplink — 30 cameras each need a mobile data plan. 1080p at ~2Mbps needs ~5GB/cam/day. (b) AWS ap-south-1 egress at $0.08/GB after 100GB free; inbound to AWS is always free."+(mode==="edge"?" Edge: only flagged clips uploaded → ~50% bandwidth reduction.":""),
-        calc:["Camera SIM: 30 × ₹"+(res==="4k"?"999":res==="1080"?"500":"300")+"/mo = ₹"+(30*(res==="4k"?999:res==="1080"?500:300)).toLocaleString()+"/mo","AWS egress: ~100GB/mo × $0.08 × ₹84 ≈ ₹672/mo (negligible)","Monthly blended: ₹"+Math.round(r.bwMo*(mode==="edge"?0.5:1)/100)*100,"Annual"+(mode==="edge"?" ×0.5 (edge)":"")+" = ₹"+bwAnn.toLocaleString()]
+        why:"Two parts: (a) Camera SIM uplink — 30 cameras each need a mobile data plan. 1080p at ~2Mbps needs ~5GB/cam/day on a priority IoT data plan. (b) AWS ap-south-1 egress at $0.24/GB after 100GB free; inbound to AWS is always free."+(mode==="edge"?" Edge: only flagged clips uploaded → ~50% bandwidth reduction.":""),
+        calc:["Camera SIM: 30 × ₹"+(res==="4k"?"3,000":res==="1080"?"1,500":"900")+"/mo = ₹"+(30*(res==="4k"?3000:res==="1080"?1500:900)).toLocaleString()+"/mo","AWS egress: ~100GB/mo × $0.24 × ₹84 ≈ ₹2,016/mo","Monthly blended: ₹"+(Math.round(r.bwMo*(mode==="edge"?0.5:1)/100)*100).toLocaleString(),"Annual"+(mode==="edge"?" ×0.5 (edge)":"")+" = ₹"+bwAnn.toLocaleString()]
       },
       {
         key:"maint", name:"Maintenance",
         detail: "Model retraining, Grafana monitoring, contract dev, support",
         val: maintAnn, sdot:"d-est", slbl:"Industry est.",
-        why:"Part-time contractor model. Grafana + Prometheus (OSS) instead of Datadog ($18/host/mo) keeps this flat. Retraining covers new threat classes, false-positive corrections from ranger feedback, and seasonal animal camouflage variation. Scale to ₹2–3L/yr for a dedicated in-house ML engineer.",
-        calc:["Model retraining (2× yr): ₹20,000","Grafana OSS self-hosted: ₹5,000","Contract dev — 10 days × ₹5,000: ₹50,000","On-call + incident buffer: ₹25,000","Total: ₹100,000 (fixed)"]
+        why:"Senior contractor model with on-call SLA. Grafana + Prometheus (OSS) instead of Datadog ($18/host/mo) keeps observability flat. Retraining covers new threat classes, false-positive corrections from ranger feedback, and seasonal animal camouflage variation. Scale to ₹5–6L/yr for a dedicated in-house ML engineer.",
+        calc:["Model retraining (2× yr): ₹60,000","Grafana OSS self-hosted: ₹15,000","Contract dev — 10 days × ₹15,000: ₹150,000","On-call + incident buffer: ₹75,000","Total: ₹"+maintAnn.toLocaleString()+" (fixed)"]
       }
     ]
   };
@@ -606,9 +606,9 @@ function aioUpdate() {
   document.getElementById("aioBody").innerHTML = rows;
 
   var rds = [
-    {key:"720",  lbl:"720p HD",       gpus:3,  range:"₹5–7L",   st:"Low",   note:"Wide-area monitoring, budget-friendly"},
-    {key:"1080", lbl:"1080p Full HD",  gpus:5,  range:"₹8–12L",  st:"Medium",note:"Recommended · weapon/poaching detail"},
-    {key:"4k",   lbl:"4K Ultra HD",    gpus:12, range:"₹18–28L", st:"High",  note:"Entry gates and critical choke points"}
+    {key:"720",  lbl:"720p HD",       gpus:3,  range:"₹15–21L", st:"Low",   note:"Wide-area monitoring, budget-friendly"},
+    {key:"1080", lbl:"1080p Full HD",  gpus:5,  range:"₹24–36L", st:"Medium",note:"Recommended · weapon/poaching detail"},
+    {key:"4k",   lbl:"4K Ultra HD",    gpus:12, range:"₹54–84L", st:"High",  note:"Entry gates and critical choke points"}
   ];
   var rg = "";
   rds.forEach(function(rd) {
