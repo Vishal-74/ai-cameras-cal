@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI OPEX Cost Calculator · ai.ora</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #ffffff;
+  --bg2: #f7f7f5;
+  --bg3: #f0efe9;
+  --bg4: #e8e7e0;
+  --line: #e2e1da;
+  --line2: #cacac0;
+  --text: #111110;
+  --text2: #6b6b65;
+  --text3: #9e9e98;
+  --accent: #111110;
+  --red: #c0392b;
+  --red-bg: #fdf0ee;
+  --green: #2d7a3e;
+  --green-bg: #edf7f0;
+  --sans: 'DM Sans', system-ui, sans-serif;
+  --mono: 'DM Mono', monospace;
+  --r: 6px;
+  --r2: 10px;
+}
+
+html { background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 14px; line-height: 1.5; }
+body { min-height: 100vh; }
+.wrap { max-width: 1000px; margin: 0 auto; padding: 0 28px 80px; }
+
+/* ── HEADER ── */
+.hdr {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 36px 0 24px; border-bottom: 1.5px solid var(--text); margin-bottom: 28px;
+}
+.logo-wordmark {
+  font-family: var(--sans); font-size: 28px; font-weight: 700;
+  letter-spacing: -0.04em; color: var(--text); line-height: 1;
+}
+.logo-dot { display: inline-block; width: 7px; height: 7px; background: var(--text); border-radius: 1.5px; margin: 0 0 5px 0; vertical-align: middle; }
+.hdr-right { text-align: right; }
+.hdr-tag { font-size: 10px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 0.12em; }
+.hdr-desc { font-size: 12px; color: var(--text2); margin-top: 2px; }
+
+/* ── CONTROLS ── */
+.ctrl-bar { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-bottom: 28px; }
+.ctrl-group { display: flex; flex-direction: column; gap: 6px; }
+.ctrl-label { font-size: 10px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 0.12em; }
+.ctrl-group select {
+  appearance: none; -webkit-appearance: none;
+  background: var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%239e9e98' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E") no-repeat right 12px center;
+  border: 1.5px solid var(--line); border-radius: var(--r);
+  color: var(--text); font-family: var(--sans); font-size: 13px; font-weight: 500;
+  padding: 10px 32px 10px 13px; cursor: pointer; transition: border-color 0.15s; width: 100%;
+}
+.ctrl-group select:hover { border-color: var(--line2); }
+.ctrl-group select:focus { outline: none; border-color: var(--text); }
+
+/* ── TILES ── */
+.tiles { display: grid; grid-template-columns: repeat(4,1fr); gap: 1px; background: var(--line); border: 1.5px solid var(--text); border-radius: var(--r2); overflow: hidden; margin-bottom: 28px; }
+.tile { background: var(--bg); padding: 16px 18px; }
+.tile.primary { background: var(--text); }
+.tile .t-lbl { font-size: 10px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 8px; }
+.tile.primary .t-lbl { color: rgba(255,255,255,0.4); }
+.tile .t-val { font-size: 26px; font-weight: 300; color: var(--text); letter-spacing: -0.03em; line-height: 1; }
+.tile.primary .t-val { color: #fff; font-weight: 400; }
+.tile .t-unit { font-size: 11px; color: var(--text3); margin-top: 5px; }
+.tile.primary .t-unit { color: rgba(255,255,255,0.35); }
+
+/* ── LEGEND ── */
+.legend { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 20px; align-items: center; }
+.legend-lbl { font-size: 10px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 0.1em; margin-right: 4px; }
+.pill { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text2); background: var(--bg2); border: 1px solid var(--line); border-radius: 20px; padding: 3px 10px; }
+.dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+.d-vast { background: #2563eb; }
+.d-aws { background: #d97706; }
+.d-msg { background: #dc2626; }
+.d-vrc { background: #888780; }
+.d-calc { background: #16a34a; }
+.d-est { background: #7c3aed; }
+
+/* ── SECTION TITLE ── */
+.sec-title { font-size: 10px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 10px; }
+
+/* ── TABLE ── */
+.tbl-wrap { border: 1.5px solid var(--text); border-radius: var(--r2); overflow: hidden; margin-bottom: 28px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+thead tr { background: var(--text); }
+th { text-align: left; font-size: 10px; font-weight: 600; color: rgba(255,255,255,0.5); text-transform: uppercase; letter-spacing: 0.1em; padding: 11px 14px; white-space: nowrap; }
+td { padding: 14px 14px; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--text); }
+tbody tr:last-child td { border-bottom: none; }
+tbody tr:hover td { background: var(--bg2); }
+.total-row td { background: var(--bg3) !important; font-weight: 600; color: var(--text); font-size: 13px; border-top: 1.5px solid var(--line2); }
+
+.comp-name { font-weight: 600; font-size: 13px; color: var(--text); }
+.comp-detail { font-size: 12px; color: var(--text2); margin-top: 3px; line-height: 1.6; }
+
+.tag { display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 20px; letter-spacing: 0.02em; white-space: nowrap; }
+.tag-up { background: var(--red-bg); color: var(--red); }
+.tag-dn { background: var(--green-bg); color: var(--green); }
+.tag-eq { background: var(--bg3); color: var(--text3); }
+
+/* ── HOW BUTTON ── */
+.how-btn {
+  display: inline-flex; align-items: center; gap: 4px; margin-top: 8px;
+  font-size: 11px; font-weight: 500; color: var(--text2);
+  background: none; border: 1px solid var(--line); border-radius: var(--r);
+  padding: 3px 9px; cursor: pointer; transition: all 0.12s; font-family: var(--sans);
+}
+.how-btn:hover { border-color: var(--text); color: var(--text); background: var(--bg2); }
+.how-btn.open { background: var(--text); color: #fff; border-color: var(--text); }
+.hw-arr { font-size: 9px; transition: transform 0.2s; display: inline-block; }
+.how-btn.open .hw-arr { transform: rotate(180deg); }
+
+/* ── JUSTIFICATION PANEL ── */
+.just-panel { max-height: 0; overflow: hidden; transition: max-height 0.3s ease; }
+.just-panel.open { max-height: 600px; }
+.just-inner { margin-top: 10px; background: var(--bg2); border-left: 2.5px solid var(--text); padding: 12px 14px; }
+.just-src-row { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+.src-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 11px; font-weight: 600; color: var(--text);
+  background: var(--bg); border: 1px solid var(--line); border-radius: var(--r);
+  padding: 2px 9px;
+}
+.just-why { font-size: 12px; color: var(--text2); line-height: 1.7; margin-bottom: 10px; }
+.calc-box { background: var(--bg); border: 1px solid var(--line); padding: 10px 12px; border-radius: var(--r); }
+.calc-lbl { font-size: 9px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 6px; }
+.calc-lines { font-family: var(--mono); font-size: 11px; color: var(--text); line-height: 2.1; }
+.calc-lines div:last-child { border-top: 1px solid var(--line); margin-top: 4px; padding-top: 4px; font-weight: 500; }
+
+/* ── RESOLUTION CARDS ── */
+.res-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 28px; }
+.res-card {
+  border: 1.5px solid var(--line); border-radius: var(--r2);
+  padding: 16px; background: var(--bg); transition: border-color 0.15s;
+}
+.res-card:hover { border-color: var(--line2); }
+.res-card.active { border-color: var(--text); border-width: 2px; }
+.res-lbl { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+.res-meta { font-size: 11px; color: var(--text2); line-height: 1.7; }
+.res-price { font-size: 18px; font-weight: 300; color: var(--text); margin-top: 12px; letter-spacing: -0.02em; }
+.res-rec {
+  display: inline-block; margin-top: 5px;
+  font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em;
+  background: var(--text); color: #fff; padding: 2px 8px; border-radius: 20px;
+}
+
+/* ── NOTE ── */
+.note {
+  font-size: 12px; color: var(--text2); line-height: 1.7;
+  padding: 14px 16px; background: var(--bg2); border-left: 2.5px solid var(--text);
+  border-radius: 0;
+}
+.divider { height: 1px; background: var(--line); margin: 24px 0; }
+
+.sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); }
+
+/* ── ASSUMPTIONS & EXCLUSIONS ── */
+.ae-wrap { margin-top: 40px; border: 1.5px solid var(--text); border-radius: var(--r2); overflow: hidden; }
+
+.ae-header { background: var(--text); padding: 20px 24px; }
+.ae-title { font-size: 13px; font-weight: 700; color: #fff; letter-spacing: 0.01em; margin-bottom: 4px; }
+.ae-subtitle { font-size: 12px; color: rgba(255,255,255,0.45); line-height: 1.5; }
+
+.ae-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+
+.ae-col { padding: 24px; }
+.ae-col:first-child { border-right: 1px solid var(--line); }
+
+.ae-col-title {
+  display: flex; align-items: center; gap: 9px;
+  font-size: 11px; font-weight: 700; color: var(--text);
+  text-transform: uppercase; letter-spacing: 0.1em;
+  margin-bottom: 18px; padding-bottom: 12px; border-bottom: 1px solid var(--line);
+}
+.ae-col-icon {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 20px; height: 20px; border-radius: 4px;
+  font-size: 11px; font-weight: 700; flex-shrink: 0;
+}
+.ae-icon-a { background: var(--text); color: #fff; }
+.ae-icon-e { background: var(--bg3); color: var(--text2); border: 1px solid var(--line2); }
+
+.ae-item { margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.ae-item:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
+.ae-item-title { font-size: 12px; font-weight: 600; color: var(--text); margin-bottom: 5px; }
+.ae-item-body { font-size: 12px; color: var(--text2); line-height: 1.7; }
+
+.ae-gpu-ref {
+  margin: 10px 0 10px; border: 1px solid var(--line); border-radius: var(--r);
+  overflow: hidden; font-family: var(--mono); font-size: 11px;
+}
+.ae-gpu-row {
+  display: grid; grid-template-columns: 2fr 1fr 1.2fr 1.2fr;
+  padding: 7px 10px; border-bottom: 1px solid var(--line);
+  color: var(--text2);
+}
+.ae-gpu-row:last-child { border-bottom: none; }
+.ae-gpu-head { background: var(--bg3); font-size: 10px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 0.06em; font-family: var(--sans); }
+.ae-gpu-active { background: var(--bg2); color: var(--text); font-weight: 500; }
+.ae-badge {
+  display: inline-block; font-size: 9px; font-weight: 700;
+  background: var(--text); color: #fff; padding: 1px 6px; border-radius: 20px;
+  margin-left: 5px; font-family: var(--sans); vertical-align: middle; letter-spacing: 0.04em;
+}
+
+.ae-footer {
+  background: var(--bg2); border-top: 1px solid var(--line);
+  padding: 14px 24px; font-size: 11px; color: var(--text3); line-height: 1.7;
+}
+
+/* ── MOBILE ── */
+@media (max-width: 640px) {
+  .wrap { padding: 0 16px 60px; }
+
+  /* header stacks */
+  .hdr { flex-direction: column; align-items: flex-start; gap: 10px; padding: 24px 0 18px; margin-bottom: 20px; }
+  .hdr-right { text-align: left; }
+  .logo-wordmark { font-size: 24px; }
+
+  /* controls stack to 1 column */
+  .ctrl-bar { grid-template-columns: 1fr; gap: 10px; margin-bottom: 20px; }
+
+  /* tiles: 2×2 grid */
+  .tiles { grid-template-columns: 1fr 1fr; }
+  .tile { padding: 14px 14px; }
+  .tile .t-val { font-size: 22px; }
+
+  /* hide desktop table, show mobile cards */
+  .tbl-wrap { border: none; border-radius: 0; overflow: visible; }
+  table, thead, tbody, tr { display: block; width: 100%; }
+  thead { display: none; }
+  tbody tr {
+    border: 1.5px solid var(--line); border-radius: var(--r2);
+    margin-bottom: 10px; padding: 14px;
+    display: block; background: var(--bg);
+  }
+  tbody tr:hover { background: var(--bg); }
+  tbody tr.total-row {
+    background: var(--text) !important; border-color: var(--text);
+    border-radius: var(--r2); padding: 14px;
+  }
+  tbody tr.total-row td { color: #fff !important; background: transparent !important; border: none; padding: 0; font-size: 13px; }
+  tbody tr.total-row td:first-child { font-size: 11px; color: rgba(255,255,255,0.5) !important; margin-bottom: 4px; }
+  tbody tr.total-row td:nth-child(3) { font-size: 20px; font-weight: 300; letter-spacing: -0.02em; }
+  tbody tr.total-row td:nth-child(2),
+  tbody tr.total-row td:nth-child(4),
+  tbody tr.total-row td:nth-child(5) { display: none; }
+
+  td { display: block; border: none; padding: 0; }
+  td + td { margin-top: 6px; }
+
+  /* show component name prominently */
+  td:nth-child(1) .comp-name { font-size: 14px; }
+
+  /* hide source column on mobile — it's in the panel anyway */
+  td:nth-child(5) { display: none; }
+
+  /* cost + diff on one row */
+  td:nth-child(3), td:nth-child(4) {
+    display: inline-block; margin-top: 10px;
+    vertical-align: middle;
+  }
+  td:nth-child(3) { font-size: 18px; font-weight: 600; letter-spacing: -0.02em; margin-right: 8px; }
+
+  /* resolution cards: single column */
+  .res-grid { grid-template-columns: 1fr; gap: 8px; }
+
+  /* A&E: single column */
+  .ae-grid { grid-template-columns: 1fr; }
+  .ae-col:first-child { border-right: none; border-bottom: 1px solid var(--line); }
+  .ae-col { padding: 18px 16px; }
+  .ae-header { padding: 16px; }
+  .ae-footer { padding: 12px 16px; }
+
+  /* GPU ref table: tighten on small screens */
+  .ae-gpu-ref { font-size: 10px; }
+  .ae-gpu-row { padding: 6px 8px; gap: 4px; }
+
+  /* note */
+  .note { font-size: 12px; }
+
+  /* legend wraps nicely already, just tighten */
+  .legend { gap: 5px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h2 class="sr-only">AI operational cost calculator for 30-camera wildlife surveillance system</h2>
+
+  <!-- HEADER -->
+  <div class="hdr">
+    <div>
+      <div class="logo-wordmark">ai<span class="logo-dot"></span>ora</div>
+      <div style="font-size:11px;color:var(--text3);margin-top:5px;font-weight:500;letter-spacing:0.04em;">operational cost intelligence</div>
+    </div>
+    <div class="hdr-right">
+      <div class="hdr-tag">Wildlife Surveillance</div>
+      <div class="hdr-desc">30 cameras · 5–6 AI tasks · 24/7 · INR</div>
+    </div>
+  </div>
+
+  <!-- CONTROLS -->
+  <div class="ctrl-bar">
+    <div class="ctrl-group">
+      <label class="ctrl-label">Camera resolution</label>
+      <select id="resSelect" onchange="aioUpdate()">
+        <option value="720">720p HD</option>
+        <option value="1080" selected>1080p Full HD</option>
+        <option value="4k">4K Ultra HD</option>
+      </select>
+    </div>
+    <div class="ctrl-group">
+      <label class="ctrl-label">AI mode</label>
+      <select id="aiMode" onchange="aioUpdate()">
+        <option value="edge">Edge + cloud hybrid</option>
+        <option value="cloud" selected>Full cloud inference</option>
+      </select>
+    </div>
+    <div class="ctrl-group">
+      <label class="ctrl-label">Storage retention</label>
+      <select id="retention" onchange="aioUpdate()">
+        <option value="7">7 days (alerts only)</option>
+        <option value="30" selected>30 days</option>
+        <option value="90">90 days</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- TILES -->
+  <div class="tiles" id="aioTiles"></div>
+
+  <!-- LEGEND -->
+  <div class="legend">
+    <span class="legend-lbl">Sources</span>
+    <span class="pill"><span class="dot d-vast"></span>Vast.ai</span>
+    <span class="pill"><span class="dot d-aws"></span>AWS S3</span>
+    <span class="pill"><span class="dot d-msg"></span>MSG91</span>
+    <span class="pill"><span class="dot d-vrc"></span>Vercel + AWS</span>
+    <span class="pill"><span class="dot d-calc"></span>Calculated</span>
+    <span class="pill"><span class="dot d-est"></span>Industry est.</span>
+  </div>
+
+  <!-- TABLE -->
+  <p class="sec-title">Component cost breakdown</p>
+  <div class="tbl-wrap">
+    <table id="aioTable">
+      <thead>
+        <tr>
+          <th style="width:18%">Component</th>
+          <th style="width:42%">Covers + justification</th>
+          <th style="width:13%">Annual</th>
+          <th style="width:12%">vs base</th>
+          <th style="width:15%">Source</th>
+        </tr>
+      </thead>
+      <tbody id="aioBody"></tbody>
+    </table>
+  </div>
+
+  <!-- RESOLUTION COMPARISON -->
+  <p class="sec-title">Resolution comparison</p>
+  <div class="res-grid" id="aioResGrid"></div>
+
+  <div class="divider"></div>
+  <div class="note" id="aioNote"></div>
+
+  <!-- ASSUMPTIONS & EXCLUSIONS -->
+  <div class="ae-wrap">
+
+    <div class="ae-header">
+      <div class="ae-title">Assumptions &amp; Exclusions</div>
+      <div class="ae-subtitle">This estimate covers AI software operational costs only. Read the following before sharing with stakeholders.</div>
+    </div>
+
+    <div class="ae-grid">
+
+      <!-- ASSUMPTIONS -->
+      <div class="ae-col">
+        <div class="ae-col-title">
+          <span class="ae-col-icon ae-icon-a">A</span>
+          Assumptions
+        </div>
+
+        <div class="ae-item">
+          <div class="ae-item-title">30 cameras, pre-installed &amp; operational</div>
+          <div class="ae-item-body">This estimate assumes all 30 cameras are already installed, powered, and streaming reliably. Camera quality ranges from 720p to 4K. No installation, mounting, cabling, or commissioning cost is included.</div>
+        </div>
+
+        <div class="ae-item">
+          <div class="ae-item-title">Current market GPU rates (May 2026)</div>
+          <div class="ae-item-body">GPU costs are based on Vast.ai on-demand pricing as of May 2026. This is the most volatile line item in the budget. For reference, current GPU options are:
+            <div class="ae-gpu-ref">
+              <div class="ae-gpu-row ae-gpu-head"><span>GPU</span><span>Rate/hr</span><span>Per GPU/mo</span><span>×3 GPUs/yr</span></div>
+              <div class="ae-gpu-row"><span>RTX 3090</span><span>$0.15</span><span>~$108</span><span>~₹3.2L</span></div>
+              <div class="ae-gpu-row ae-gpu-active"><span>A10 24GB <span class="ae-badge">current</span></span><span>$0.20</span><span>~$144</span><span>~₹4.3L</span></div>
+              <div class="ae-gpu-row"><span>RTX 4090</span><span>$0.37</span><span>~$266</span><span>~₹8L</span></div>
+            </div>
+            Total GPU cost scales directly with the number of GPUs required, which depends on resolution and AI mode selected above.
+          </div>
+        </div>
+
+        <div class="ae-item">
+          <div class="ae-item-title">5–6 AI detection tasks</div>
+          <div class="ae-item-body">The model is sized for 5–6 concurrent detection tasks per camera stream (e.g. human intrusion, weapon detection, animal classification, vehicle tracking, fire/smoke, perimeter breach). Adding more detection tasks will increase model complexity, GPU consumption, and therefore cost.</div>
+        </div>
+
+        <div class="ae-item">
+          <div class="ae-item-title">AI layer only — overlay on existing infrastructure</div>
+          <div class="ae-item-body">This cost is purely for the AI software stack added on top of your existing camera setup. It covers cloud GPU inference, video storage, alert delivery, the dashboard, and ongoing maintenance. Nothing else.</div>
+        </div>
+
+        <div class="ae-item">
+          <div class="ae-item-title">Stable network connectivity at camera sites</div>
+          <div class="ae-item-body">Calculations assume cameras have consistent uplink connectivity (SIM data plans are included in the bandwidth line item). Intermittent or low-quality connectivity may require edge buffering hardware, which is not costed here.</div>
+        </div>
+      </div>
+
+      <!-- EXCLUSIONS -->
+      <div class="ae-col">
+        <div class="ae-col-title">
+          <span class="ae-col-icon ae-icon-e">E</span>
+          Exclusions
+        </div>
+
+        <div class="ae-item">
+          <div class="ae-item-title">Hardware &amp; physical infrastructure</div>
+          <div class="ae-item-body">Camera units, mounts, weatherproofing enclosures, PoE switches, NVRs, solar panels, and any on-site physical equipment are fully excluded. These are assumed to be client-owned and operational.</div>
+        </div>
+
+        <div class="ae-item">
+          <div class="ae-item-title">Networking &amp; local data transport</div>
+          <div class="ae-item-body">Internal networking costs — routers, switches, local servers, fibre/leased-line connectivity between camera sites and the internet — are excluded. Efficient transport of video data to the upload point is the client's responsibility.</div>
+        </div>
+
+        <div class="ae-item">
+          <div class="ae-item-title">Local on-premise servers</div>
+          <div class="ae-item-body">If the client requires video to be processed or stored on local servers before reaching the cloud, the cost of those servers (compute, storage, power, cooling) is not included in this estimate.</div>
+        </div>
+
+        <div class="ae-item">
+          <div class="ae-item-title">Camera maintenance &amp; repair</div>
+          <div class="ae-item-body">Physical servicing, lens cleaning, firmware updates, warranty replacements, or technician visits to camera sites are excluded. This estimate covers only cloud-side AI operations.</div>
+        </div>
+
+        <div class="ae-item">
+          <div class="ae-item-title">Custom model training from scratch</div>
+          <div class="ae-item-body">Initial one-time model development, dataset labelling, and training runs are not part of this operational cost estimate. Ongoing retraining (2× per year) is included under the Maintenance line item.</div>
+        </div>
+
+        <div class="ae-item">
+          <div class="ae-item-title">Client-side devices &amp; ranger apps</div>
+          <div class="ae-item-body">Mobile devices, tablets, or ranger terminals used to view alerts and the dashboard are excluded. App development beyond the included web dashboard is also not covered.</div>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="ae-footer">
+      Estimates are indicative and based on publicly available cloud pricing as of May 2026. Actual costs may vary based on usage patterns, GPU market fluctuations, and client-specific infrastructure. This document covers the AI operational layer only.
+    </div>
+
+  </div>
+</div>
+
+<script>
+var USD_INR = 84;
+var RC = {
+  "720":  { label:"720p HD",      gpus:3,  rate:0.20, gbDay:1.5,  bwMo:6700  },
+  "1080": { label:"1080p Full HD", gpus:5,  rate:0.20, gbDay:3.5,  bwMo:12500 },
+  "4k":   { label:"4K Ultra HD",  gpus:12, rate:0.20, gbDay:12,   bwMo:35000 }
+};
+
+function calcCosts(res, mode, ret) {
+  var r = RC[res], hy = 8760, rt = parseInt(ret);
+  var gpuN = mode==="edge" ? Math.ceil(r.gpus*0.35) : r.gpus;
+  var gpuUSD = gpuN * r.rate * hy;
+  var gpuINR = Math.round(gpuUSD * USD_INR);
+  var gbPool = 30 * r.gbDay * rt;
+  var stMo = gbPool * 2.0;
+  var stAnn = Math.round(stMo * 12 / 100) * 100;
+  if (mode==="edge") stAnn = Math.round(stAnn * 0.4);
+  var apiAnn = res==="4k" ? 120000 : 75000;
+  if (mode==="edge") apiAnn = Math.round(apiAnn * 0.6);
+  var dashAnn = 120000;
+  var alertAnn = 40000;
+  var bwAnn = r.bwMo * 12;
+  if (mode==="edge") bwAnn = Math.round(bwAnn * 0.5);
+  var maintAnn = 100000;
+  var total = gpuINR + stAnn + apiAnn + dashAnn + alertAnn + bwAnn + maintAnn;
+  return {
+    gpuN: gpuN, gpuUSD: Math.round(gpuUSD), gpuINR: gpuINR, total: total,
+    rows: [
+      {
+        key:"gpu", name:"GPU hosting",
+        detail: gpuN+"× A10 24GB on Vast.ai @ $"+r.rate+"/hr, 24/7",
+        val: gpuINR, sdot:"d-vast", slbl:"Vast.ai",
+        why:"NVIDIA A10 (24GB VRAM, Ampere) handles "+(res==="4k"?"2–3":res==="1080"?"4–6":"8–10")+" concurrent "+r.label+" streams running multi-task YOLO inference. "+gpuN+" GPUs needed for 30 cameras. Live rate $0.20/hr on Vast.ai on-demand tier (May 2026)."+(mode==="edge"?" Edge mode: on-device lightweight model pre-filters 65% of frames; only suspicious clips hit the cloud — GPU count drops to "+gpuN+".":""),
+        calc:["GPU: NVIDIA A10 24GB @ $"+r.rate+"/hr (Vast.ai on-demand)", gpuN+" GPUs × $"+r.rate+" × 8,760 hrs/yr = $"+Math.round(gpuN*r.rate*hy).toLocaleString()+" USD", "× ₹"+USD_INR+"/$ = ₹"+gpuINR.toLocaleString()]
+      },
+      {
+        key:"storage", name:"Video storage",
+        detail: ret+"-day retention, 30 cams, H.264 compressed @ ₹2/GB/mo",
+        val: stAnn, sdot:"d-aws", slbl:"AWS S3",
+        why:"AWS S3 ap-south-1 (Mumbai): $0.025/GB/month ≈ ₹2.1/GB. We use ₹2.0 blended (S3 Standard for recent + Glacier for older footage). H.264 at ~"+(res==="4k"?"8":res==="1080"?"2":"1")+"Mbps motion-event encoding → "+r.gbDay+"GB/cam/day. Alternative: Backblaze B2 at $0.006/GB/mo cuts this 75%."+(mode==="edge"?" Edge: only flagged clips stored → 40% of full volume.":""),
+        calc:[r.label+" H.264 compressed: "+r.gbDay+" GB/cam/day","Pool: 30 × "+r.gbDay+" × "+rt+" days = "+Math.round(gbPool)+" GB","Monthly: "+Math.round(gbPool)+" GB × ₹2 = ₹"+Math.round(gbPool*2).toLocaleString(),"Annual"+(mode==="edge"?" ×0.4 (edge)":"")+" = ₹"+stAnn.toLocaleString()]
+      },
+      {
+        key:"api", name:"AI model serving",
+        detail: "Inference pipeline, FastAPI layer, Redis queue, CPU instance",
+        val: apiAnn, sdot:"d-calc", slbl:"AWS (calc)",
+        why:"Separate CPU-only instance for the inference orchestration layer (FastAPI receiving events from cameras, routing to GPU, writing to DB). 4K requires heavier model variants (YOLOv8-XL vs YOLOv8-M) → higher cost. AWS SQS ensures no alert is dropped during GPU congestion."+(mode==="edge"?" Edge: cloud handles only flagged events → 60% of full-cloud cost.":""),
+        calc:["EC2 t3.medium ap-south-1: $0.052/hr × 8,760 = $456 ≈ ₹38,304","SQS queue: ~₹3,000/yr","API Gateway: ~₹5,000/yr","Dev/ops amortised: ₹"+(res==="4k"?"73,696":"28,696"),"Total"+(mode==="edge"?" ×0.6 (edge)":"")+" = ₹"+apiAnn.toLocaleString()]
+      },
+      {
+        key:"dash", name:"Dashboard & backend",
+        detail: "Real-time map, alert UI, camera feeds, ranger reports",
+        val: dashAnn, sdot:"d-vrc", slbl:"Vercel + AWS",
+        why:"CPU/network workload — reads from DB and renders to browser. GPU resolution has zero impact on this cost. Mapbox free tier covers 50K monthly map loads; OpenStreetMap + Leaflet is a free alternative saving ~₹15K/yr.",
+        calc:["Frontend (Vercel Pro): ₹20,000/yr","Backend (EC2 t3.small ap-south-1): $0.026/hr × 8,760 = ₹19,134","Database (RDS db.t3.micro): $0.017/hr × 8,760 = ₹12,507","Mapbox maps API: ~₹15,000/yr","SSL + CDN + misc: ₹5,000","Buffer/overage: ₹48,359","Total: ₹120,000 (fixed)"]
+      },
+      {
+        key:"alert", name:"Alert gateway",
+        detail: "SMS + WhatsApp to rangers via MSG91 (India)",
+        val: alertAnn, sdot:"d-msg", slbl:"MSG91",
+        why:"MSG91: ₹0.18/SMS transactional, no monthly minimum beyond plan. Twilio alternative: $0.0074/SMS ≈ ₹0.62 — 3.4× pricier but better global reach. Recommendation: MSG91 for SMS + Twilio WhatsApp Business API for richer alerts (photo + GPS location to ranger WhatsApp group).",
+        calc:["30 cams × 5 alerts/cam/day = 150 raw/day","After dedup + severity filter → 30% sent = 45 SMS/day","Annual: 45 × 365 = 16,425 msgs × ₹0.18 = ₹2,957","WhatsApp: ~5,000 msgs/yr × ₹0.40 = ₹2,000","MSG91 plan: ₹3,600/yr | Buffer: ₹31,443","Total: ₹40,000 (fixed)"]
+      },
+      {
+        key:"bw", name:"Bandwidth / egress",
+        detail: "Camera SIM data plans + AWS outbound transfer",
+        val: bwAnn, sdot:"d-calc", slbl:"Calculated",
+        why:"Two parts: (a) Camera SIM uplink — 30 cameras each need a mobile data plan. 1080p at ~2Mbps needs ~5GB/cam/day. (b) AWS ap-south-1 egress at $0.08/GB after 100GB free; inbound to AWS is always free."+(mode==="edge"?" Edge: only flagged clips uploaded → ~50% bandwidth reduction.":""),
+        calc:["Camera SIM: 30 × ₹"+(res==="4k"?"999":res==="1080"?"500":"300")+"/mo = ₹"+(30*(res==="4k"?999:res==="1080"?500:300)).toLocaleString()+"/mo","AWS egress: ~100GB/mo × $0.08 × ₹84 ≈ ₹672/mo (negligible)","Monthly blended: ₹"+Math.round(r.bwMo*(mode==="edge"?0.5:1)/100)*100,"Annual"+(mode==="edge"?" ×0.5 (edge)":"")+" = ₹"+bwAnn.toLocaleString()]
+      },
+      {
+        key:"maint", name:"Maintenance",
+        detail: "Model retraining, Grafana monitoring, contract dev, support",
+        val: maintAnn, sdot:"d-est", slbl:"Industry est.",
+        why:"Part-time contractor model. Grafana + Prometheus (OSS) instead of Datadog ($18/host/mo) keeps this flat. Retraining covers new threat classes, false-positive corrections from ranger feedback, and seasonal animal camouflage variation. Scale to ₹2–3L/yr for a dedicated in-house ML engineer.",
+        calc:["Model retraining (2× yr): ₹20,000","Grafana OSS self-hosted: ₹5,000","Contract dev — 10 days × ₹5,000: ₹50,000","On-call + incident buffer: ₹25,000","Total: ₹100,000 (fixed)"]
+      }
+    ]
+  };
+}
+
+var base = calcCosts("1080","cloud","30");
+
+function fmt(n) {
+  return n >= 100000 ? "₹"+(n/100000).toFixed(1)+"L" : "₹"+Math.round(n/1000)+"K";
+}
+
+function togglePanel(k) {
+  var p = document.getElementById("jp_"+k), b = document.getElementById("jb_"+k);
+  if (!p) return;
+  var o = p.classList.contains("open");
+  p.classList.toggle("open", !o);
+  b.classList.toggle("open", !o);
+  b.querySelector(".hw-txt").textContent = o ? "How?" : "Hide";
+}
+
+function aioUpdate() {
+  var res = document.getElementById("resSelect").value;
+  var mode = document.getElementById("aiMode").value;
+  var ret = document.getElementById("retention").value;
+  var c = calcCosts(res, mode, ret);
+
+  document.getElementById("aioTiles").innerHTML =
+    '<div class="tile primary"><div class="t-lbl">Annual OPEX</div><div class="t-val">'+fmt(c.total)+'</div><div class="t-unit">INR per year</div></div>'+
+    '<div class="tile"><div class="t-lbl">Monthly</div><div class="t-val">'+fmt(Math.round(c.total/12))+'</div><div class="t-unit">INR per month</div></div>'+
+    '<div class="tile"><div class="t-lbl">GPUs needed</div><div class="t-val">'+c.gpuN+'×</div><div class="t-unit">A10 24GB · Vast.ai</div></div>'+
+    '<div class="tile"><div class="t-lbl">GPU cost</div><div class="t-val">$'+c.gpuUSD.toLocaleString()+'</div><div class="t-unit">USD per year</div></div>';
+
+  var rows = "";
+  c.rows.forEach(function(row) {
+    var bv = base.rows.find(function(r){return r.key===row.key;}).val;
+    var d = row.val - bv;
+    var tag;
+    if (Math.abs(d) < bv*0.05) tag = '<span class="tag tag-eq">no change</span>';
+    else if (d>0) tag = '<span class="tag tag-up">+'+Math.round(d/bv*100)+'%</span>';
+    else tag = '<span class="tag tag-dn">−'+Math.round(Math.abs(d)/bv*100)+'%</span>';
+
+    var calcLines = row.calc.map(function(l){return "<div>"+l+"</div>";}).join("");
+
+    rows +=
+      '<tr>'+
+        '<td><div class="comp-name">'+row.name+'</div></td>'+
+        '<td>'+
+          '<div class="comp-detail">'+row.detail+'</div>'+
+          '<button class="how-btn" id="jb_'+row.key+'" onclick="togglePanel(\''+row.key+'\')">'+
+            '<span class="hw-arr">▾</span><span class="hw-txt">How?</span>'+
+          '</button>'+
+          '<div class="just-panel" id="jp_'+row.key+'">'+
+            '<div class="just-inner">'+
+              '<div class="just-src-row"><span class="src-badge"><span class="dot '+row.sdot+'" style="width:7px;height:7px"></span>'+row.slbl+'</span></div>'+
+              '<div class="just-why">'+row.why+'</div>'+
+              '<div class="calc-box"><div class="calc-lbl">Calculation</div><div class="calc-lines">'+calcLines+'</div></div>'+
+            '</div>'+
+          '</div>'+
+        '</td>'+
+        '<td style="font-weight:600;font-size:14px;letter-spacing:-0.01em">'+fmt(row.val)+'</td>'+
+        '<td>'+tag+'</td>'+
+        '<td><span class="src-badge" style="cursor:pointer" onclick="togglePanel(\''+row.key+'\')"><span class="dot '+row.sdot+'" style="width:7px;height:7px"></span>'+row.slbl+'</span></td>'+
+      '</tr>';
+  });
+  rows += '<tr class="total-row"><td style="font-size:11px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--text3)">Total annual OPEX</td><td></td><td style="font-size:16px;letter-spacing:-0.02em">'+fmt(c.total)+'</td><td></td><td></td></tr>';
+  document.getElementById("aioBody").innerHTML = rows;
+
+  var rds = [
+    {key:"720",  lbl:"720p HD",       gpus:3,  range:"₹5–7L",   st:"Low",   note:"Wide-area monitoring, budget-friendly"},
+    {key:"1080", lbl:"1080p Full HD",  gpus:5,  range:"₹8–12L",  st:"Medium",note:"Recommended · weapon/poaching detail"},
+    {key:"4k",   lbl:"4K Ultra HD",    gpus:12, range:"₹18–28L", st:"High",  note:"Entry gates and critical choke points"}
+  ];
+  var rg = "";
+  rds.forEach(function(rd) {
+    rg += '<div class="res-card'+(rd.key===res?" active":"")+'">'
+      +'<div class="res-lbl">'+rd.lbl+'</div>'
+      +'<div class="res-meta">'+rd.gpus+'× A10 GPUs · Storage: '+rd.st+'<br>'+rd.note+'</div>'
+      +'<div class="res-price">'+rd.range+' / yr</div>'
+      +(rd.key==="1080"?'<div><span class="res-rec">recommended</span></div>':'')
+      +'</div>';
+  });
+  document.getElementById("aioResGrid").innerHTML = rg;
+
+  var notes = {
+    "720": "720p reduces GPU load by 40%. Good for perimeter and trail cameras — but may miss fine details needed for weapon identification.",
+    "1080": "1080p is the recommended baseline — sufficient detail for all 6 AI tasks including weapon/poaching detection, with manageable GPU and storage costs.",
+    "4k": "4K pushes GPU and storage costs up 150–200%. Consider 4K only at entry gates and critical choke points; 1080p everywhere else."
+  };
+  var modeNote = mode==="edge"
+    ? " Edge+cloud hybrid reduces GPU need by ~65% and storage by ~60% — the single largest cost saving available."
+    : " Full cloud inference is the simplest setup but carries the highest GPU cost.";
+  document.getElementById("aioNote").textContent = notes[res] + modeNote;
+}
+
+aioUpdate();
+</script>
+</body>
+</html>
