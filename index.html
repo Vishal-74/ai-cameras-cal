@@ -232,42 +232,34 @@ tbody tr:hover td { background: var(--bg2); }
   .tile { padding: 14px 14px; }
   .tile .t-val { font-size: 22px; }
 
-  /* hide desktop table, show mobile cards */
-  .tbl-wrap { border: none; border-radius: 0; overflow: visible; }
-  table, thead, tbody, tr { display: block; width: 100%; }
-  thead { display: none; }
-  tbody tr {
-    border: 1.5px solid var(--line); border-radius: var(--r2);
-    margin-bottom: 10px; padding: 14px;
-    display: block; background: var(--bg);
-  }
-  tbody tr:hover { background: var(--bg); }
-  tbody tr.total-row {
-    background: var(--text) !important; border-color: var(--text);
-    border-radius: var(--r2); padding: 14px;
-  }
-  tbody tr.total-row td { color: #fff !important; background: transparent !important; border: none; padding: 0; font-size: 13px; }
-  tbody tr.total-row td:first-child { font-size: 11px; color: rgba(255,255,255,0.5) !important; margin-bottom: 4px; }
-  tbody tr.total-row td:nth-child(3) { font-size: 20px; font-weight: 300; letter-spacing: -0.02em; }
-  tbody tr.total-row td:nth-child(2),
-  tbody tr.total-row td:nth-child(4),
-  tbody tr.total-row td:nth-child(5) { display: none; }
+  /* keep tabular layout on mobile — compact 3-column table */
+  .tbl-wrap { border-radius: var(--r); }
+  table { font-size: 12px; table-layout: fixed; }
+  th { padding: 8px 8px; font-size: 9px; letter-spacing: 0.06em; }
+  td { padding: 10px 8px; vertical-align: top; }
 
-  td { display: block; border: none; padding: 0; }
-  td + td { margin-top: 6px; }
+  /* hide the bulky justification column (col 2) and source column (col 5).
+     details still reachable on desktop; on phone the table is the table. */
+  thead th:nth-child(2),
+  tbody td:nth-child(2),
+  thead th:nth-child(5),
+  tbody td:nth-child(5) { display: none; }
 
-  /* show component name prominently */
-  td:nth-child(1) .comp-name { font-size: 14px; }
+  /* visible cols: Component (52%) · Annual (26%) · vs base (22%) */
+  thead th:nth-child(1) { width: 52%; }
+  thead th:nth-child(3) { width: 26%; text-align: right; }
+  thead th:nth-child(4) { width: 22%; text-align: right; }
 
-  /* hide source column on mobile — it's in the panel anyway */
-  td:nth-child(5) { display: none; }
+  tbody td:nth-child(3) { text-align: right; font-weight: 600; font-size: 13px; letter-spacing: -0.01em; white-space: nowrap; }
+  tbody td:nth-child(4) { text-align: right; white-space: nowrap; }
+  tbody td:nth-child(4) .tag { font-size: 9px; padding: 2px 6px; }
 
-  /* cost + diff on one row */
-  td:nth-child(3), td:nth-child(4) {
-    display: inline-block; margin-top: 10px;
-    vertical-align: middle;
-  }
-  td:nth-child(3) { font-size: 18px; font-weight: 600; letter-spacing: -0.02em; margin-right: 8px; }
+  .comp-name { font-size: 12px; line-height: 1.35; }
+  .comp-detail { display: none; }
+
+  /* total row stays inside the table, just emphasised */
+  .total-row td { padding: 12px 8px; font-size: 11px; background: var(--bg3) !important; }
+  .total-row td:nth-child(3) { font-size: 14px; font-weight: 600; }
 
   /* resolution cards: single column */
   .res-grid { grid-template-columns: 1fr; gap: 8px; }
